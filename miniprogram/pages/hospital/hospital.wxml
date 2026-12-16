@@ -1,0 +1,75 @@
+<view class="page-wrap" wx:if="{{hospital}}">
+  <!-- 医院信任信息卡片 -->
+  <view class="card hosp-header-card">
+    <view class="hosp-title">{{hospital.hospital_name}}</view>
+    <view class="tag-row">
+      <text class="tag tag-blue">{{hospital.hospital_level}}</text>
+      <text class="tag {{hospital.hospital_type === 'public' ? 'tag-green' : 'tag-purple'}}">{{hospital.hospital_type === 'public' ? '公立医院' : '民营医院'}}</text>
+      <text class="tag {{bookingRule && bookingRule.payment_timeout_minutes > 0 ? 'tag-orange' : 'tag-green'}}">{{bookingRule && bookingRule.payment_timeout_minutes > 0 ? '需线上预付锁号' : '免预付直接挂号'}}</text>
+    </view>
+    <view class="hosp-intro">{{hospital.introduction}}</view>
+    <view class="hosp-phone" wx:if="{{hospital.contact_phone}}">咨询电话：{{hospital.contact_phone}}</view>
+  </view>
+
+  <!-- 医院业务规则卡片（直接对应 booking_rule 表） -->
+  <view class="card rule-card" wx:if="{{bookingRule}}">
+    <view class="section-title">
+      <text>医院预约与退费规则（v{{bookingRule.version_no}}）</text>
+      <text class="tag tag-gray">医院规则</text>
+    </view>
+    <view class="rule-line">• 可预约周期：未来 {{bookingRule.booking_days}} 天排班</view>
+    <view class="rule-line" wx:if="{{bookingRule.payment_timeout_minutes > 0}}">• 预付要求：锁号后须在 {{bookingRule.payment_timeout_minutes}} 分钟内完成支付</view>
+    <view class="rule-line" wx:else>• 预付要求：免在线预付，医院确认后到院取号缴费</view>
+    <view class="rule-line">
+      • 取消截止：{{bookingRule.cancel_rule_type === 'visit_day_start' ? '就诊当日 00:00 前' : '就诊开始前 ' + bookingRule.cancel_lead_minutes + ' 分钟'}}
+    </view>
+    <view class="rule-line">
+      • 退费比例：{{bookingRule.refund_allowed ? (bookingRule.refund_ratio * 100) + '% 原路退回' : '不支持退费'}}
+    </view>
+    <view class="rule-line">
+      • 违约规则：{{bookingRule.no_show_window_days || '累计'}}天内爽约超过 {{bookingRule.no_show_limit}} 次（第{{bookingRule.no_show_limit + 1}}次）限制线上预约 {{bookingRule.blacklist_duration_days}} 天（范围：{{bookingRule.no_show_scope === 'platform' ? '平台统一规则医院' : '本院'}}）
+    </view>
+  </view>
+
+  <!-- 院区切换与科室选择 -->
+  <view class="card">
+    <view class="section-title">
+      <text>选择院区与科室</text>
+      <text class="muted">保持医院-院区-科室上下文</text>
+    </view>
+
+    <view class="campus-tabs">
+      <view
+        wx:for="{{campuses}}"
+        wx:key="campus_id"
+        class="campus-tab {{selectedCampusIndex === index ? 'campus-tab-active' : ''}}"
+        data-index="{{index}}"
+        bindtap="onSelectCampus"
+      >
+        <view class="campus-name">{{item.campus_name}}</view>
+        <view class="campus-city">{{item.city}} · {{item.district}}</view>
+      </view>
+    </view>
+
+    <view class="campus-addr" wx:if="{{currentCampus}}">
+      地址：{{currentCampus.address}}
+    </view>
+
+    <view class="dept-list" wx:if="{{currentCampus}}">
+      <view
+        wx:for="{{currentCampus.departments}}"
+        wx:key="department_id"
+        class="dept-item"
+        data-dept="{{item}}"
+        bindtap="goSchedule"
+      >
+        <view class="dept-main">
+          <view class="dept-name">{{item.department_name}}</view>
+          <view class="dept-intro">{{item.introduction}}</view>
+        </view>
+        <view class="dept-action">查排班 ›</view>
+      </view>
+    </view>
+  </view>
+</view>
+<view wx:else class="empty-box">正在加载医院详情...</view>

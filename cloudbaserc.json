@@ -1,0 +1,44 @@
+{
+  "envId": "cloud1-d0gwni9sr84de1bfe",
+  "version": "2.0",
+  "$schema": "https://framework-1258016615.tcloudbaseapp.com/schema/latest.json",
+  "functionRoot": "./cloudfunctions",
+  "functions": [
+    {
+      "name": "seedInit",
+      "timeout": 60,
+      "runtime": "Nodejs16.13",
+      "memorySize": 256
+    },
+    {
+      "name": "mockGateway",
+      "timeout": 20,
+      "runtime": "Nodejs16.13",
+      "memorySize": 256
+    },
+    {
+      "name": "patientService",
+      "timeout": 20,
+      "runtime": "Nodejs16.13",
+      "memorySize": 256
+    },
+    {
+      "name": "resourceService",
+      "timeout": 20,
+      "runtime": "Nodejs16.13",
+      "memorySize": 256
+    },
+    {
+      "name": "appointmentService",
+      "timeout": 20,
+      "runtime": "Nodejs16.13",
+      "memorySize": 256
+    },
+    {
+      "name": "paymentRefundService",
+      "timeout": 20,
+      "runtime": "Nodejs16.13",
+      "memorySize": 256
+    }
+  ]
+}

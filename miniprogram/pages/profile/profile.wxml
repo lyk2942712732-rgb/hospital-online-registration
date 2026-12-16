@@ -1,0 +1,101 @@
+<view class="profile-hero">
+  <view class="avatar-circle">{{isAdmin ? '管' : '患'}}</view>
+  <view class="hero-info">
+    <view class="hero-title-row">
+      <text class="hero-uid">{{isAdmin ? t.profAdminUser : t.profWechatUser}}</text>
+      <text wx:if="{{isAdmin}}" class="admin-hero-badge">{{t.profAdminBadge}}</text>
+    </view>
+    <view class="hero-sub">{{t.profAccountId}}{{account ? account.user_id : '...'}}</view>
+    <view class="hero-sub">{{t.profBoundPatients}}{{activePatientCount}} {{t.profPersonUnit}} · {{t.profLangPrefix}}{{t.langName}}</view>
+  </view>
+</view>
+
+<view class="page-wrap profile-body">
+  <!-- 三列实时订单概览 -->
+  <view class="card stats-card">
+    <view class="stat-col" data-tab="booked" bindtap="goOrdersWithTab">
+      <view class="stat-num">{{stats.upcomingCount}}</view>
+      <view class="stat-label">{{t.statUpcoming}}</view>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-col" data-tab="pending" bindtap="goOrdersWithTab">
+      <view class="stat-num stat-warn">{{stats.pendingPayCount}}</view>
+      <view class="stat-label">{{t.statPendingPay}}</view>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-col" data-tab="refund" bindtap="goOrdersWithTab">
+      <view class="stat-num stat-blue">{{stats.refundActiveCount}}</view>
+      <view class="stat-label">{{t.statRefund}}</view>
+    </view>
+  </view>
+
+  <!-- 管理员专属入口（仅管理员账号可见，普通用户不可见且后端严格鉴权） -->
+  <view class="card admin-entry-card" wx:if="{{isAdmin}}" bindtap="goAdminRules">
+    <view class="admin-entry-left">
+      <view class="admin-icon-box">规</view>
+      <view style="flex: 1;">
+        <view class="admin-entry-title">
+          <text>{{t.adminCardTitle}}</text>
+          <text class="tag tag-blue" style="margin-left: 10rpx;">{{t.profAdminBadge}}</text>
+        </view>
+        <view class="muted" style="margin-top: 4rpx;">{{t.adminCardSub}}</view>
+      </view>
+    </view>
+    <text class="menu-arrow">›</text>
+  </view>
+
+  <!-- 账户资料 -->
+  <view class="card">
+    <view class="section-title">
+      <text>{{t.accountInfoTitle}}</text>
+      <text class="tag tag-green">{{t.wechatVerified}}</text>
+    </view>
+    <view class="field-row">
+      <text class="field-label">{{t.mobileLabel}}</text>
+      <input class="field-input" placeholder="{{t.mobilePh}}" value="{{mobileInput}}" bindinput="onMobileInput" />
+    </view>
+    <view class="field-row">
+      <text class="field-label">{{t.emailLabel}}</text>
+      <input class="field-input" placeholder="{{t.emailPh}}" value="{{emailInput}}" bindinput="onEmailInput" />
+    </view>
+    <view class="field-row">
+      <text class="field-label">{{t.langLabel}}</text>
+      <picker mode="selector" range="{{langOptions}}" range-key="label" value="{{langIndex}}" bindchange="onLangChange">
+        <view class="field-picker">{{langOptions[langIndex].label}} ▾</view>
+      </picker>
+    </view>
+    <button class="btn-outline" style="margin-top: 16rpx;" bindtap="onSaveProfile">{{t.saveProfileBtn}}</button>
+  </view>
+
+  <!-- 功能菜单 -->
+  <view class="card menu-card">
+    <view class="menu-item" bindtap="goPatients">
+      <view>
+        <view class="menu-title">{{t.menuPatients}}</view>
+        <view class="muted">{{t.menuPatientsSub}}</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goOrders">
+      <view>
+        <view class="menu-title">{{t.menuOrders}}</view>
+        <view class="muted">{{t.menuOrdersSub}}</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goTransactions">
+      <view>
+        <view class="menu-title">{{t.menuTxns}}</view>
+        <view class="muted">{{t.menuTxnsSub}}</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goDebug">
+      <view>
+        <view class="menu-title">{{t.menuDebug}}</view>
+        <view class="muted">{{t.menuDebugSub}}</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,192 @@
+<view class="debug-tabs">
+  <view class="dtab {{activeTab === 'control' ? 'dtab-on' : ''}}" data-tab="control" bindtap="onSwitchTab">演示控制</view>
+  <view class="dtab {{activeTab === 'coverage' ? 'dtab-on' : ''}}" data-tab="coverage" bindtap="onSwitchTab">28项功能</view>
+  <view class="dtab {{activeTab === 'logs' ? 'dtab-on' : ''}}" data-tab="logs" bindtap="onSwitchTab">接口日志({{flowLogs.length}})</view>
+</view>
+
+<view class="page-wrap">
+  <!-- ==================== TAB 1：演示控制 + 状态机高亮 ==================== -->
+  <block wx:if="{{activeTab === 'control'}}">
+    <view class="card intro-card">
+      <view class="section-title">
+        <text>Mock HIS 与模拟支付网关调试台</text>
+        <text class="tag tag-purple">答辩专用</text>
+      </view>
+      <view class="muted">
+        所有模拟、故障注入与答辩辅助功能统一集中在此，不影响正式页面患者体验。
+      </view>
+    </view>
+
+    <!-- 实时订单状态机高亮 + 操作 -->
+    <view class="card">
+      <view class="section-title">
+        <text>实时订单状态机与模拟操作</text>
+        <text class="reset-link" wx:if="{{currentOrder}}" bindtap="goCurrentOrder">打开订单 ›</text>
+      </view>
+
+      <view wx:if="{{orders.length === 0}}" class="muted">当前账户暂无订单，先去预约挂号后即可在此查看实时状态机高亮与模拟操作。</view>
+      <block wx:else>
+        <picker mode="selector" range="{{orders}}" range-key="displayLabel" value="{{orderIndex}}" bindchange="onOrderChange">
+          <view class="cfg-picker">{{orders[orderIndex].displayLabel}} ▾</view>
+        </picker>
+
+        <!-- 状态机可视化节点条 -->
+        <view class="sm-box" wx:if="{{currentOrder}}">
+          <view class="sm-title">预约状态机（主线与异常终态）</view>
+          <view class="sm-nodes">
+            <view wx:for="{{bookingSmNodes}}" wx:key="key" class="sm-node {{item.active ? 'sm-node-active sm-' + item.tone : ''}}">
+              {{item.label}}
+            </view>
+          </view>
+          <view class="sm-title" style="margin-top: 14rpx;">取消与退款独立状态机</view>
+          <view class="sm-nodes">
+            <view wx:for="{{cancelRefundSmNodes}}" wx:key="key" class="sm-node {{item.active ? 'sm-node-active sm-' + item.tone : ''}}">
+              {{item.label}}
+            </view>
+          </view>
+        </view>
+
+        <view class="sub-label">支付到期临界态模拟（适用于待支付订单）：</view>
+        <button class="btn-outline" bindtap="onSimDeadlineCheck">触发「支付到期核对中」查单</button>
+
+        <view class="sub-label">模拟医院 HIS 推送就诊状态（适用于已预约订单）：</view>
+        <view class="demo-btn-grid">
+          <view class="demo-btn" data-st="checked_in" bindtap="onSimVisit">已报到</view>
+          <view class="demo-btn" data-st="in_consultation" bindtap="onSimVisit">就诊中</view>
+          <view class="demo-btn" data-st="completed" bindtap="onSimVisit">已完成</view>
+          <view class="demo-btn demo-btn-red" data-st="no_show" bindtap="onSimVisit">标记爽约</view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 外部网关故障注入开关 -->
+    <view class="card">
+      <view class="section-title">
+        <text>外部接口故障注入开关</text>
+        <text class="reset-link" bindtap="onResetAllNormal">全部恢复正常</text>
+      </view>
+
+      <view class="cfg-row" wx:for="{{configItems}}" wx:key="key">
+        <view class="cfg-label">{{item.label}}</view>
+        <picker
+          mode="selector"
+          range="{{item.options}}"
+          range-key="label"
+          value="{{item.selectedIndex}}"
+          data-key="{{item.key}}"
+          data-idx="{{index}}"
+          bindchange="onConfigChange"
+        >
+          <view class="cfg-picker {{item.selectedValue !== 'normal' ? 'cfg-picker-warn' : ''}}">
+            {{item.options[item.selectedIndex].label}} ▾
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 违约与黑名单演示管理 -->
+    <view class="card">
+      <view class="section-title"><text>违约与黑名单记录（patient_violation）</text></view>
+      <view class="muted" style="margin-bottom: 16rpx;">
+        180天内有效爽约超过3次（第4次）自动触发30天黑名单，限制非紧急线上预约。
+      </view>
+      <view wx:if="{{patients.length > 0}}" style="margin-bottom: 20rpx;">
+        <picker mode="selector" range="{{patients}}" range-key="patient_name" value="{{patIndex}}" bindchange="onPatChange">
+          <view class="cfg-picker" style="margin-bottom: 14rpx;">目标就诊人：{{patients[patIndex].patient_name}} ▾</view>
+        </picker>
+        <view class="demo-btn-grid">
+          <view class="demo-btn" style="background: #1677FF; color: #FFFFFF; border-color: #1677FF;" bindtap="onSeedThreeNoShows">预置4次爽约(立即拉黑)</view>
+          <view class="demo-btn demo-btn-danger" bindtap="onClearViolations">取消/清空爽约</view>
+        </view>
+      </view>
+      <view wx:if="{{violations.length === 0}}" class="muted" style="padding: 12rpx 0;">当前无违约或黑名单记录</view>
+      <view wx:for="{{violations}}" wx:key="violation_id" class="viol-item">
+        <view class="row-between">
+          <view>
+            <text class="tag {{item.is_blacklisted ? 'tag-red' : 'tag-orange'}}">{{item.violation_type}}</text>
+            <text class="tag tag-gray">{{item.violation_subject === 'patient' ? '就诊人主体' : '账户主体'}}</text>
+            <text class="tag tag-red" wx:if="{{item.is_blacklisted && !item.released_at}}">生效拉黑中</text>
+            <text class="tag tag-green" wx:elif="{{item.released_at}}">已提前解除</text>
+          </view>
+          <view class="row-center" style="gap: 10rpx;">
+            <view wx:if="{{item.is_blacklisted && !item.released_at}}" class="release-btn" data-vid="{{item.violation_id}}" bindtap="onReleaseBlacklist">提前解除</view>
+            <view class="release-btn" style="color: #E34D59; background: #FFF2F0;" data-vid="{{item.violation_id}}" bindtap="onDeleteViolation">撤销</view>
+          </view>
+        </view>
+        <view class="viol-reason">{{item.violation_reason}}</view>
+        <view class="muted">发生时间：{{item.occurredText}} <text wx:if="{{item.blacklist_end_at}}">· 限制至 {{item.endDate}}</text></view>
+      </view>
+    </view>
+
+    <!-- HIS 院端数据与平台副本同步演示 -->
+    <view class="card">
+      <view class="section-title"><text>HIS 院端数据与平台副本同步（F10/F11→F38）</text></view>
+      <view class="muted" style="margin-bottom: 16rpx;">
+        医院档案、院区、科室、院内医生、规则与排班全量封装在 Mock HIS；平台仅通过接口拉取只读副本并按执业证号归并跨院医生。
+      </view>
+      <button class="btn-primary" style="margin-bottom: 14rpx;" bindtap="onSyncFromHis">从 Mock HIS 同步医院目录、规则与排班</button>
+      <view class="demo-btn-grid" style="margin-bottom: 20rpx;">
+        <view class="demo-btn" data-mode="toggle_stop" bindtap="onHisMutateSchedule">HIS 院内切换停诊/复诊</view>
+        <view class="demo-btn" data-mode="add_slots" bindtap="onHisMutateSchedule">HIS 院内临时加号 +5</view>
+      </view>
+      <view class="divider"></view>
+      <button class="btn-outline" style="margin-bottom: 14rpx;" bindtap="onQuickCreateDemoPatient">一键创建演示就诊人（本人/亲友）</button>
+      <button class="btn-outline" bindtap="onForceReinit">重置 Mock HIS 院端数据并重新同步副本</button>
+    </view>
+  </block>
+
+  <!-- ==================== TAB 2：28 项叶子功能覆盖一键跳转 ==================== -->
+  <block wx:if="{{activeTab === 'coverage'}}">
+    <view class="card intro-card">
+      <view class="section-title">
+        <text>PPT 层次结构图 28 个叶子功能覆盖</text>
+        <text class="tag tag-green">28 / 28</text>
+      </view>
+      <view class="muted">点击任意功能右侧「去看看」，立即跳转至对应业务页面现场演示。</view>
+    </view>
+
+    <view wx:for="{{featureGroups}}" wx:key="groupTitle" class="card">
+      <view class="section-title"><text>{{item.groupTitle}}</text></view>
+      <view wx:for="{{item.items}}" wx:for-item="fn" wx:key="code" class="cov-item">
+        <view class="cov-code">{{fn.code}}</view>
+        <view class="cov-main">
+          <view class="cov-name">{{fn.name}}</view>
+          <view class="cov-desc">{{fn.desc}}</view>
+        </view>
+        <view class="cov-go" data-target="{{fn.target}}" data-tab="{{fn.isTab}}" bindtap="onJumpFeature">去看看 ›</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ==================== TAB 3：F01–F40 实时接口与数据流日志 ==================== -->
+  <block wx:if="{{activeTab === 'logs'}}">
+    <view class="card intro-card">
+      <view class="section-title">
+        <text>平台 ↔ HIS / 支付数据流日志</text>
+        <text class="tag tag-blue">F01–F40</text>
+      </view>
+      <view class="muted" style="margin-bottom: 16rpx;">
+        真实记录每次云函数调用触发的外部网关交互、锁号、回调验签、退号与退款数据流编号。
+      </view>
+      <view class="demo-btn-grid">
+        <view class="demo-btn" bindtap="loadFlowLogs">刷新最新日志</view>
+        <view class="demo-btn demo-btn-red" bindtap="onClearFlowLogs">清空日志</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view wx:if="{{flowLogs.length === 0}}" class="empty-box">暂无接口日志，去完成一笔挂号/支付/取消操作即可在此看到完整 F01–F40 交互流水</view>
+      <view wx:for="{{flowLogs}}" wx:key="_id" class="log-item">
+        <view class="row-between">
+          <view class="row-center">
+            <text class="tag tag-blue">{{item.flow}}</text>
+            <text class="log-dir {{item.dir === 'in' ? 'dir-in' : 'dir-out'}}">{{item.dir === 'in' ? '← 收到' : '→ 发送'}}</text>
+            <text class="log-target">{{item.target}}</text>
+          </view>
+          <text class="log-time">{{item.timeText}}</text>
+        </view>
+        <view class="log-text">{{item.text}}</view>
+      </view>
+    </view>
+  </block>
+</view>

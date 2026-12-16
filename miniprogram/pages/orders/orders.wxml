@@ -1,0 +1,53 @@
+<view class="tab-header">
+  <view
+    wx:for="{{tabs}}"
+    wx:key="value"
+    class="tab-item {{statusGroup === item.value ? 'tab-active' : ''}}"
+    data-val="{{item.value}}"
+    bindtap="onTabChange"
+  >{{item.label}}</view>
+</view>
+
+<view class="page-wrap">
+  <view wx:if="{{loading}}" class="empty-box card">{{t.ordLoading}}</view>
+  <view wx:elif="{{orders.length === 0}}" class="empty-box card">
+    <view>{{t.ordEmpty}}</view>
+    <view style="margin-top: 20rpx;">
+      <button class="btn-primary-sm" bindtap="goHome">{{t.ordGoBook}}</button>
+    </view>
+  </view>
+
+  <view
+    wx:for="{{orders}}"
+    wx:key="order_no"
+    class="card order-card"
+    data-no="{{item.order_no}}"
+    bindtap="goDetail"
+  >
+    <view class="row-between">
+      <view class="ord-hosp">{{item.hospital_name}}</view>
+      <view class="status-pill" style="color: {{item.statusInfo.color}}; background: {{item.statusInfo.bg}};">
+        {{item.statusInfo.text}}
+      </view>
+    </view>
+
+    <view class="ord-body">
+      <view class="ord-line">{{item.campus_name}} · {{item.department_name}} · {{item.doctor_name}} {{item.doctor_title}}</view>
+      <view class="ord-line">{{t.ordVisitTime}}{{item.appointment_date}} {{item.visit_time_text}} <text wx:if="{{item.sequence_no}}">（{{item.sequence_no}}）</text></view>
+      <view class="ord-line">{{t.ordPatient}}{{item.patient_name}} · {{t.ordFee}}¥{{item.fee_at_booking}}</view>
+    </view>
+
+    <!-- 资金状态与预约状态分离展示 -->
+    <view class="dual-status-bar">
+      <text class="tag {{item.need_prepay ? 'tag-orange' : 'tag-green'}}">{{item.need_prepay ? t.prepayTag : t.freePayTag}}</text>
+      <text wx:if="{{item.payment_summary}}" class="tag tag-blue">支付：{{item.payStatusText}}</text>
+      <text wx:if="{{item.refund_summary}}" class="tag {{item.refund_summary.refund_status === 'succeeded' ? 'tag-green' : 'tag-red'}}">退款：{{item.refundStatusText}}</text>
+    </view>
+
+    <view class="divider"></view>
+    <view class="row-between">
+      <text class="muted">{{t.ordNo}}{{item.order_no}}</text>
+      <text class="detail-link">{{t.ordDetailLink}}</text>
+    </view>
+  </view>
+</view>

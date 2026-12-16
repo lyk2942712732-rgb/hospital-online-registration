@@ -1,0 +1,84 @@
+<view class="context-banner">
+  <view class="ctx-hosp">{{hospitalName}} · {{campusName}}</view>
+  <view class="ctx-dept">{{departmentName}} · 未来14天实时排班号源</view>
+</view>
+
+<!-- 两周视图切换 + 日期条 -->
+<view class="date-section">
+  <view class="week-switch">
+    <view class="week-tab {{weekTab === 0 ? 'week-tab-active' : ''}}" data-tab="0" bindtap="onSwitchWeek">近 1 周</view>
+    <view class="week-tab {{weekTab === 1 ? 'week-tab-active' : ''}}" data-tab="1" bindtap="onSwitchWeek">第 2 周</view>
+    <view class="sync-time" wx:if="{{syncedText}}">同步：{{syncedText}}</view>
+  </view>
+
+  <view class="date-grid">
+    <view
+      wx:for="{{visibleDates}}"
+      wx:key="date"
+      class="date-cell {{selectedDate === item.date ? 'date-cell-active' : ''}}"
+      data-date="{{item.date}}"
+      bindtap="onSelectDate"
+    >
+      <view class="dc-week">{{item.weekLabel}}</view>
+      <view class="dc-num">{{item.shortDate}}</view>
+      <view class="dc-status {{item.hasAvailable ? 'dc-ok' : (item.hasSchedule ? 'dc-full' : 'dc-none')}}">
+        {{item.hasAvailable ? '有号' : (item.hasSchedule ? '约满' : '无排班')}}
+      </view>
+    </view>
+  </view>
+</view>
+
+<view class="page-wrap">
+  <view wx:if="{{loading}}" class="empty-box card">正在获取最新排班余号...</view>
+  <view wx:elif="{{dayDoctors.length === 0}}" class="empty-box card">
+    <view>所选日期（{{selectedDate}}）暂无出诊排班</view>
+    <view class="muted" style="margin-top: 12rpx;">请切换上方有「有号」标记的日期，或返回更换科室</view>
+  </view>
+
+  <view wx:for="{{dayDoctors}}" wx:key="his_doctor_code" class="card doc-card">
+    <view class="doc-top" data-id="{{item.doctor_id}}" bindtap="goDoctor">
+      <view class="doc-avatar">{{item.avatar_char}}</view>
+      <view class="doc-info">
+        <view class="row-between">
+          <view>
+            <text class="doc-name">{{item.doctor_name}}</text>
+            <text class="tag tag-blue" style="margin-left: 12rpx;">{{item.professional_title}}</text>
+          </view>
+          <text class="doc-home-link">医生主页 ›</text>
+        </view>
+        <view class="doc-spec">擅长：{{item.specialty}}</view>
+      </view>
+    </view>
+
+    <view class="divider"></view>
+
+    <!-- 上午 / 下午时段号源列表 -->
+    <view class="slot-list">
+      <view wx:for="{{item.slots}}" wx:for-item="slot" wx:key="schedule_id" class="slot-row">
+        <view class="slot-left">
+          <view class="slot-time-line">
+            <text class="slot-period">{{slot.period_label}}</text>
+            <text class="slot-range">{{slot.time_range}}</text>
+            <text class="tag {{slot.need_prepay ? 'tag-orange' : 'tag-green'}}" style="margin-left: 10rpx;">{{slot.need_prepay ? '需预付' : '免预付'}}</text>
+          </view>
+          <view class="slot-sub">
+            诊室：{{slot.room_name}} · 总号 {{slot.total_count}} / 剩余
+            <text class="{{slot.remaining_count > 0 && slot.source_status === 'available' ? 'rem-ok' : 'rem-zero'}}">{{slot.remaining_count}}</text>
+          </view>
+        </view>
+        <view class="slot-right">
+          <view class="slot-fee">¥{{slot.registration_fee}}</view>
+          <view wx:if="{{slot.is_expired}}" class="book-btn-disabled">已停挂</view>
+          <view
+            wx:elif="{{slot.source_status === 'available' && slot.remaining_count > 0}}"
+            class="book-btn"
+            data-slot="{{slot}}"
+            bindtap="onSelectSlot"
+          >预约</view>
+          <view wx:elif="{{slot.source_status === 'stopped'}}" class="book-btn-disabled">停诊</view>
+          <view wx:else class="book-btn-disabled">已约满</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,218 @@
+<view class="hero-header">
+  <view class="hero-top">
+    <picker mode="selector" range="{{cities}}" value="{{cityIndex}}" bindchange="onCityChange">
+      <view class="city-pill">
+        <text class="city-name">{{selectedCity === '全部城市' ? t.allCities : selectedCity}}</text>
+        <text class="city-arrow">▾</text>
+      </view>
+    </picker>
+    <view class="search-box">
+      <input
+        class="search-input"
+        placeholder="{{t.searchPh}}"
+        placeholder-class="search-ph"
+        value="{{keyword}}"
+        confirm-type="search"
+        bindinput="onKeywordInput"
+        bindconfirm="onSearchConfirm"
+      />
+      <view wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">✕</view>
+      <view class="search-btn" bindtap="onSearchConfirm">{{t.searchBtn}}</view>
+    </view>
+  </view>
+  <view class="hot-row" wx:if="{{hotKeywords.length > 0}}">
+    <text class="hot-label">{{t.hotLabel}}</text>
+    <scroll-view scroll-x class="hot-scroll" enable-flex>
+      <view class="hot-chips">
+        <view
+          wx:for="{{hotKeywords}}"
+          wx:key="*this"
+          class="hot-chip"
+          data-kw="{{item}}"
+          bindtap="onHotKeywordTap"
+        >{{item}}</view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<view class="page-wrap home-body">
+  <!-- 快捷入口（4列正式入口） -->
+  <view class="quick-grid card">
+    <view class="quick-item" bindtap="goPatients">
+      <view class="quick-icon qi-blue">人</view>
+      <view class="quick-title">{{t.qPatients}}</view>
+      <view class="quick-desc">{{t.qPatientsSub}}</view>
+    </view>
+    <view class="quick-item" bindtap="goOrders">
+      <view class="quick-icon qi-green">单</view>
+      <view class="quick-title">{{t.qOrders}}</view>
+      <view class="quick-desc">{{t.qOrdersSub}}</view>
+    </view>
+    <view class="quick-item" bindtap="goTransactions">
+      <view class="quick-icon qi-cyan">账</view>
+      <view class="quick-title">{{t.qTxns}}</view>
+      <view class="quick-desc">{{t.qTxnsSub}}</view>
+    </view>
+    <view class="quick-item" bindtap="goMessages">
+      <view class="quick-icon qi-orange">信</view>
+      <view class="quick-title">{{t.qMsgs}}</view>
+      <view class="quick-desc">{{t.qMsgsSub}}</view>
+    </view>
+  </view>
+
+  <!-- 即将就诊高亮提醒卡 -->
+  <view wx:if="{{upcomingOrder && !keyword}}" class="upcoming-card" data-no="{{upcomingOrder.order_no}}" bindtap="goOrderDetail">
+    <view class="row-between">
+      <view class="up-eyebrow">{{t.upcomingTitle}}</view>
+      <view class="up-seq-pill" wx:if="{{upcomingOrder.sequence_no}}">第 {{upcomingOrder.sequence_no}}</view>
+    </view>
+    <view class="up-title">{{upcomingOrder.hospital_name}} · {{upcomingOrder.department_name}} · {{upcomingOrder.doctor_name}}</view>
+    <view class="row-between" style="margin-top: 10rpx;">
+      <view class="up-sub">{{upcomingOrder.appointment_date}} {{upcomingOrder.visit_time_text}} · {{t.ordPatient}}{{upcomingOrder.patient_name}}</view>
+      <view class="up-link">{{t.viewCert}}</view>
+    </view>
+  </view>
+
+  <!-- 按科室找医生快捷标签（未输入关键词时展示） -->
+  <view wx:if="{{!keyword && popularDepts.length > 0}}" class="card dept-quick-card">
+    <view class="section-title" style="margin-bottom: 14rpx;">
+      <text>{{t.deptQuickTitle}}</text>
+      <text class="muted">{{t.deptQuickSub}}</text>
+    </view>
+    <view class="dept-chip-wrap">
+      <view
+        wx:for="{{popularDepts}}"
+        wx:key="*this"
+        class="dept-chip"
+        data-kw="{{item}}"
+        bindtap="onHotKeywordTap"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <!-- 疾病/症状智能导诊推荐条 -->
+  <view wx:if="{{keyword && recommendedDepartment}}" class="card rec-card">
+    <view class="rec-banner">
+      <text class="tag tag-blue">智能导诊</text>
+      <text class="rec-text">「{{recommendedDepartment.keyword}}」建议就诊：<text class="rec-dept">{{recommendedDepartment.deptName}}</text></text>
+    </view>
+    <view wx:if="{{recommendedDepartment.departments.length > 0}}">
+      <view
+        wx:for="{{recommendedDepartment.departments}}"
+        wx:key="department_id"
+        class="dept-hit-item"
+        data-hid="{{item.hospital_id}}"
+        data-cid="{{item.campus_id}}"
+        data-did="{{item.department_id}}"
+        data-dname="{{item.department_name}}"
+        data-hname="{{item.hospital_name}}"
+        data-cname="{{item.campus_name}}"
+        bindtap="goScheduleDirect"
+      >
+        <view class="row-between">
+          <text class="dept-hit-name">{{item.hospital_name}} · {{item.department_name}}</text>
+          <text class="link-text">去挂号 ›</text>
+        </view>
+        <view class="muted">{{item.campus_name}}</view>
+      </view>
+    </view>
+    <view wx:else class="muted" style="margin-top: 10rpx;">当前城市暂未查询到该科室，可切换「全部城市」查看。</view>
+  </view>
+
+  <!-- 筛选与排序栏 -->
+  <view class="filter-bar">
+    <view class="filter-chips">
+      <view class="chip {{hospitalType === 'all' ? 'chip-active' : ''}}" data-type="all" bindtap="onTypeFilter">{{t.typeAll}}</view>
+      <view class="chip {{hospitalType === 'public' ? 'chip-active' : ''}}" data-type="public" bindtap="onTypeFilter">{{t.typePublic}}</view>
+      <view class="chip {{hospitalType === 'private' ? 'chip-active' : ''}}" data-type="private" bindtap="onTypeFilter">{{t.typePrivate}}</view>
+    </view>
+    <picker mode="selector" range="{{sortOptions}}" range-key="label" value="{{sortIndex}}" bindchange="onSortChange">
+      <view class="sort-pill">{{sortOptions[sortIndex].label}} ▾</view>
+    </picker>
+  </view>
+
+  <!-- 全局检索命中的医生 -->
+  <view wx:if="{{keyword && matchedDoctors.length > 0}}" class="card">
+    <view class="section-title">
+      <text>匹配医生（{{matchedDoctors.length}}）</text>
+      <text class="muted">按姓名/擅长疾病匹配</text>
+    </view>
+    <view wx:for="{{matchedDoctors}}" wx:key="doctor_id" class="doc-hit-item" data-id="{{item.doctor_id}}" bindtap="goDoctor">
+      <view class="doc-avatar">{{item.avatar_char}}</view>
+      <view class="doc-hit-info">
+        <view class="row-between">
+          <view class="doc-hit-name">{{item.doctor_name}} <text class="doc-title-badge">{{item.professional_title}}</text></view>
+          <text class="link-text">看排班 ›</text>
+        </view>
+        <view class="muted">出诊：{{item.hospital_names}}</view>
+        <view class="doc-spec">擅长：{{item.specialty}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 全局检索命中的科室 -->
+  <view wx:if="{{keyword && matchedDepartments.length > 0}}" class="card">
+    <view class="section-title">
+      <text>匹配科室（{{matchedDepartments.length}}）</text>
+    </view>
+    <view
+      wx:for="{{matchedDepartments}}"
+      wx:key="department_id"
+      class="dept-hit-item"
+      data-hid="{{item.hospital_id}}"
+      data-cid="{{item.campus_id}}"
+      data-did="{{item.department_id}}"
+      data-dname="{{item.department_name}}"
+      data-hname="{{item.hospital_name}}"
+      data-cname="{{item.campus_name}}"
+      bindtap="goScheduleDirect"
+    >
+      <view class="row-between">
+        <text class="dept-hit-name">{{item.department_name}}</text>
+        <text class="link-text">去挂号 ›</text>
+      </view>
+      <view class="muted">{{item.hospital_name}} · {{item.campus_name}}</view>
+    </view>
+  </view>
+
+  <!-- 医院列表 -->
+  <view class="section-title" style="padding: 0 6rpx;">
+    <text>{{t.coopHosps}}（{{hospitals.length}}）</text>
+    <text class="muted">{{t.liveSync}}</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty-box card">{{t.loadingHosps}}</view>
+  <view wx:elif="{{hospitals.length === 0}}" class="empty-box card">
+    <view>{{t.noHosps}}</view>
+    <view style="margin-top: 20rpx;">
+      <button class="btn-primary-sm" bindtap="onManualInit">{{t.reload}}</button>
+    </view>
+  </view>
+
+  <view
+    wx:for="{{hospitals}}"
+    wx:key="hospital_id"
+    class="hosp-card card"
+    data-id="{{item.hospital_id}}"
+    bindtap="goHospital"
+  >
+    <view class="row-between">
+      <view class="hosp-name">{{item.hospital_name}}</view>
+      <view class="fee-badge" wx:if="{{item.min_fee > 0}}">¥{{item.min_fee}}起</view>
+    </view>
+    <view class="hosp-tags">
+      <text class="tag tag-blue">{{item.hospital_level}}</text>
+      <text class="tag {{item.hospital_type === 'public' ? 'tag-green' : 'tag-purple'}}">{{item.hospital_type === 'public' ? t.publicTag : t.privateTag}}</text>
+      <text class="tag {{item.need_prepay ? 'tag-orange' : 'tag-green'}}">{{item.need_prepay ? t.prepayTag : t.freePayTag}}</text>
+      <text class="tag tag-gray" wx:if="{{item.refund_ratio < 1}}">取消退{{item.refund_ratio * 100}}%</text>
+    </view>
+    <view class="hosp-meta">{{t.campusLabel}}{{item.campus_names}}</view>
+    <view class="hosp-meta">{{t.hotDeptLabel}}{{item.department_preview_text}}</view>
+    <view class="divider"></view>
+    <view class="row-between">
+      <view class="muted">近14天可约时段 {{item.available_slots}} 个 · 余号 {{item.total_remaining}}</view>
+      <view class="go-btn">{{t.chooseDept}}</view>
+    </view>
+  </view>
+</view>

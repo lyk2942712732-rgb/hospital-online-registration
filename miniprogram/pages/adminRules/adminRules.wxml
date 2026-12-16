@@ -1,0 +1,266 @@
+<view class="page-wrap" wx:if="{{!forbidden}}">
+  <!-- 顶部目标医院与当前生效版本 -->
+  <view class="card admin-banner">
+    <view class="section-title">
+      <text>医院业务规则管理</text>
+      <text class="tag tag-blue">管理员</text>
+    </view>
+    <view class="muted" style="margin-bottom: 18rpx;">
+      调整保存后将立即对新预约生效，患者此前已提交的订单仍按原规则执行。
+    </view>
+
+    <view class="form-label">当前管理医院</view>
+    <picker mode="selector" range="{{hospitals}}" range-key="hospital_name" value="{{hospIndex}}" bindchange="onHospitalChange">
+      <view class="hosp-picker">
+        <text class="hosp-picker-name">{{hospitals[hospIndex] ? hospitals[hospIndex].hospital_name : '加载中...'}}</text>
+        <text class="hosp-picker-arrow">切换医院 ▾</text>
+      </view>
+    </picker>
+
+    <view class="ver-meta-row" wx:if="{{currentRule}}">
+      <text class="tag tag-green">当前生效 · 第 {{currentRule.version_no}} 版</text>
+      <text class="muted">生效时间：{{currentEffectiveText}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty-box card">正在加载医院规则配置...</view>
+
+  <block wx:else>
+    <!-- 一、预约与缴费设置 -->
+    <view class="card">
+      <view class="section-title">
+        <text>一、预约与缴费设置</text>
+        <text class="tag {{needPrepay ? 'tag-orange' : 'tag-green'}}">{{needPrepay ? '线上预付锁号' : '到院缴费'}}</text>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">提前可约天数<text class="req">*</text></view>
+        <view class="input-with-unit">
+          <input class="form-input" type="number" value="{{form.booking_days}}" data-key="booking_days" bindinput="onFieldInput" placeholder="请输入天数，如 14" />
+          <text class="input-unit">天内</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.booking_days === '7' ? 'q-chip-on' : ''}}" data-key="booking_days" data-val="7" bindtap="onQuickFill">提前 7 天</view>
+          <view class="q-chip {{form.booking_days === '14' ? 'q-chip-on' : ''}}" data-key="booking_days" data-val="14" bindtap="onQuickFill">提前 14 天</view>
+          <view class="q-chip {{form.booking_days === '30' ? 'q-chip-on' : ''}}" data-key="booking_days" data-val="30" bindtap="onQuickFill">提前 30 天</view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">挂号缴费方式<text class="req">*</text></view>
+        <view class="seg-row">
+          <view class="seg-btn {{needPrepay ? 'seg-btn-on' : ''}}" data-mode="prepay" bindtap="onPickPayMode">
+            <view class="seg-main">线上预付锁号</view>
+            <view class="seg-sub">先锁定号源，限时支付后出凭证</view>
+          </view>
+          <view class="seg-btn {{!needPrepay ? 'seg-btn-on' : ''}}" data-mode="free" bindtap="onPickPayMode">
+            <view class="seg-main">到院缴费（免预付）</view>
+            <view class="seg-sub">直接确认挂号，就诊当日到院缴费</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-item" wx:if="{{needPrepay}}">
+        <view class="form-label">待支付保留时长<text class="req">*</text></view>
+        <view class="input-with-unit">
+          <input class="form-input" type="number" value="{{form.payment_timeout_minutes}}" data-key="payment_timeout_minutes" bindinput="onFieldInput" placeholder="如 15" />
+          <text class="input-unit">分钟</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.payment_timeout_minutes === '10' ? 'q-chip-on' : ''}}" data-key="payment_timeout_minutes" data-val="10" bindtap="onQuickFill">10 分钟</view>
+          <view class="q-chip {{form.payment_timeout_minutes === '15' ? 'q-chip-on' : ''}}" data-key="payment_timeout_minutes" data-val="15" bindtap="onQuickFill">15 分钟</view>
+          <view class="q-chip {{form.payment_timeout_minutes === '30' ? 'q-chip-on' : ''}}" data-key="payment_timeout_minutes" data-val="30" bindtap="onQuickFill">30 分钟</view>
+        </view>
+        <view class="field-hint">超时未完成支付将自动关闭订单并释放号源</view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">预约须知补充</view>
+        <textarea class="form-textarea" maxlength="500" value="{{form.booking_restrictions}}" data-key="booking_restrictions" bindinput="onFieldInput" placeholder="选填，将展示在医院详情与预约确认页供患者阅读" />
+      </view>
+    </view>
+
+    <!-- 二、退号与退费设置 -->
+    <view class="card">
+      <view class="section-title"><text>二、退号与退费设置</text></view>
+
+      <view class="form-item">
+        <view class="form-label">最晚可取消时间<text class="req">*</text></view>
+        <view class="seg-row">
+          <view class="seg-btn {{form.cancel_rule_type === 'before_start' ? 'seg-btn-on' : ''}}" data-val="before_start" bindtap="onPickCancelType">
+            <view class="seg-main">开诊前截止</view>
+            <view class="seg-sub">按就诊开始前指定时长截止</view>
+          </view>
+          <view class="seg-btn {{form.cancel_rule_type === 'visit_day_start' ? 'seg-btn-on' : ''}}" data-val="visit_day_start" bindtap="onPickCancelType">
+            <view class="seg-main">就诊当天零点前</view>
+            <view class="seg-sub">就诊日前一日 24:00 前可退</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-item" wx:if="{{form.cancel_rule_type === 'before_start'}}">
+        <view class="form-label">开诊前多久停止线上取消<text class="req">*</text></view>
+        <view class="input-with-unit">
+          <input class="form-input" type="number" value="{{form.cancel_lead_minutes}}" data-key="cancel_lead_minutes" bindinput="onFieldInput" placeholder="如 120（即开诊前2小时）" />
+          <text class="input-unit">分钟</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.cancel_lead_minutes === '30' ? 'q-chip-on' : ''}}" data-key="cancel_lead_minutes" data-val="30" bindtap="onQuickFill">30 分钟</view>
+          <view class="q-chip {{form.cancel_lead_minutes === '60' ? 'q-chip-on' : ''}}" data-key="cancel_lead_minutes" data-val="60" bindtap="onQuickFill">1 小时</view>
+          <view class="q-chip {{form.cancel_lead_minutes === '120' ? 'q-chip-on' : ''}}" data-key="cancel_lead_minutes" data-val="120" bindtap="onQuickFill">2 小时</view>
+          <view class="q-chip {{form.cancel_lead_minutes === '1440' ? 'q-chip-on' : ''}}" data-key="cancel_lead_minutes" data-val="1440" bindtap="onQuickFill">提前 1 天</view>
+        </view>
+      </view>
+
+      <view class="switch-row">
+        <view style="flex: 1;">
+          <view class="switch-title">取消预约后允许退费</view>
+          <view class="field-hint">关闭后患者主动退号不退挂号费；医院停诊等异常情况仍全额退回</view>
+        </view>
+        <switch checked="{{form.refund_allowed}}" color="#1677FF" bindchange="onRefundAllowedChange" />
+      </view>
+
+      <view class="form-item" wx:if="{{form.refund_allowed}}">
+        <view class="form-label">原路退款比例<text class="req">*</text></view>
+        <view class="input-with-unit">
+          <input class="form-input" type="digit" value="{{form.refund_percent}}" data-key="refund_percent" bindinput="onFieldInput" placeholder="0 至 100，如 100" />
+          <text class="input-unit">%</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.refund_percent === '100' ? 'q-chip-on' : ''}}" data-key="refund_percent" data-val="100" bindtap="onQuickFill">全额退 (100%)</view>
+          <view class="q-chip {{form.refund_percent === '90' ? 'q-chip-on' : ''}}" data-key="refund_percent" data-val="90" bindtap="onQuickFill">退 90%</view>
+          <view class="q-chip {{form.refund_percent === '80' ? 'q-chip-on' : ''}}" data-key="refund_percent" data-val="80" bindtap="onQuickFill">退 80%</view>
+          <view class="q-chip {{form.refund_percent === '50' ? 'q-chip-on' : ''}}" data-key="refund_percent" data-val="50" bindtap="onQuickFill">退 50%</view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">退费说明文案</view>
+        <textarea class="form-textarea" maxlength="500" value="{{form.refund_conditions}}" data-key="refund_conditions" bindinput="onFieldInput" placeholder="选填，如：就诊开始前2小时以上取消退号，经医院确认后原路全额退回" />
+      </view>
+    </view>
+
+    <!-- 三、爽约与信用限制 -->
+    <view class="card">
+      <view class="section-title"><text>三、爽约与信用限制</text></view>
+
+      <view class="form-item">
+        <view class="form-label">允许爽约次数上限<text class="req">*</text></view>
+        <view class="input-with-unit">
+          <input class="form-input" type="number" value="{{form.no_show_limit}}" data-key="no_show_limit" bindinput="onFieldInput" placeholder="默认 3" />
+          <text class="input-unit">次</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.no_show_limit === '2' ? 'q-chip-on' : ''}}" data-key="no_show_limit" data-val="2" bindtap="onQuickFill">2 次</view>
+          <view class="q-chip {{form.no_show_limit === '3' ? 'q-chip-on' : ''}}" data-key="no_show_limit" data-val="3" bindtap="onQuickFill">3 次（推荐）</view>
+          <view class="q-chip {{form.no_show_limit === '5' ? 'q-chip-on' : ''}}" data-key="no_show_limit" data-val="5" bindtap="onQuickFill">5 次</view>
+        </view>
+        <view class="field-hint">超过上限（即第 {{noShowTriggerText}} 次爽约）时，自动触发线上预约限制</view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">爽约统计周期</view>
+        <view class="input-with-unit">
+          <input class="form-input" type="number" value="{{form.no_show_window_days}}" data-key="no_show_window_days" bindinput="onFieldInput" placeholder="留空表示累计历史全部记录" />
+          <text class="input-unit">天内</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.no_show_window_days === '' ? 'q-chip-on' : ''}}" data-key="no_show_window_days" data-val="" bindtap="onQuickFill">不限周期（累计）</view>
+          <view class="q-chip {{form.no_show_window_days === '90' ? 'q-chip-on' : ''}}" data-key="no_show_window_days" data-val="90" bindtap="onQuickFill">近 90 天</view>
+          <view class="q-chip {{form.no_show_window_days === '180' ? 'q-chip-on' : ''}}" data-key="no_show_window_days" data-val="180" bindtap="onQuickFill">近 180 天</view>
+          <view class="q-chip {{form.no_show_window_days === '365' ? 'q-chip-on' : ''}}" data-key="no_show_window_days" data-val="365" bindtap="onQuickFill">近 1 年</view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">黑名单限制预约时长<text class="req">*</text></view>
+        <view class="input-with-unit">
+          <input class="form-input" type="number" value="{{form.blacklist_duration_days}}" data-key="blacklist_duration_days" bindinput="onFieldInput" placeholder="如 30" />
+          <text class="input-unit">天</text>
+        </view>
+        <view class="quick-chips">
+          <view class="q-chip {{form.blacklist_duration_days === '15' ? 'q-chip-on' : ''}}" data-key="blacklist_duration_days" data-val="15" bindtap="onQuickFill">15 天</view>
+          <view class="q-chip {{form.blacklist_duration_days === '30' ? 'q-chip-on' : ''}}" data-key="blacklist_duration_days" data-val="30" bindtap="onQuickFill">30 天</view>
+          <view class="q-chip {{form.blacklist_duration_days === '60' ? 'q-chip-on' : ''}}" data-key="blacklist_duration_days" data-val="60" bindtap="onQuickFill">60 天</view>
+          <view class="q-chip {{form.blacklist_duration_days === '90' ? 'q-chip-on' : ''}}" data-key="blacklist_duration_days" data-val="90" bindtap="onQuickFill">90 天</view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">爽约统计与限制范围<text class="req">*</text></view>
+        <view class="seg-row">
+          <view class="seg-btn {{form.no_show_scope === 'hospital' ? 'seg-btn-on' : ''}}" data-val="hospital" bindtap="onPickNoShowScope">
+            <view class="seg-main">仅限本院</view>
+            <view class="seg-sub">只统计和限制本院预约</view>
+          </view>
+          <view class="seg-btn {{form.no_show_scope === 'platform' ? 'seg-btn-on' : ''}}" data-val="platform" bindtap="onPickNoShowScope">
+            <view class="seg-main">全平台通用</view>
+            <view class="seg-sub">跨院累计并限制全平台</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="switch-row">
+        <view style="flex: 1;">
+          <view class="switch-title">超时取消记为违约记录</view>
+          <view class="field-hint">开启后超时取消会记入违约记录，但不计入爽约次数</view>
+        </view>
+        <switch checked="{{form.late_cancel_as_violation}}" color="#1677FF" bindchange="onLateCancelChange" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">其他违约处理说明</view>
+        <textarea class="form-textarea" maxlength="1000" value="{{form.other_violation_rules}}" data-key="other_violation_rules" bindinput="onFieldInput" placeholder="选填，如恶意占号或倒卖号源的处理方式" />
+      </view>
+    </view>
+
+    <!-- 四、生效时间与发布 -->
+    <view class="card">
+      <view class="section-title">
+        <text>四、新规则生效时间</text>
+        <text class="reset-link" bindtap="onSetNowEffective">设为立即生效</text>
+      </view>
+
+      <view class="dt-row">
+        <picker mode="date" value="{{effectiveDate}}" bindchange="onEffDateChange" style="flex: 1;">
+          <view class="dt-picker">{{effectiveDate}} ▾</view>
+        </picker>
+        <picker mode="time" value="{{effectiveTime}}" bindchange="onEffTimeChange" style="flex: 1;">
+          <view class="dt-picker">{{effectiveTime}} ▾</view>
+        </picker>
+      </view>
+
+      <button class="btn-primary" style="margin-top: 28rpx;" disabled="{{saving}}" bindtap="onSaveRule">
+        {{saving ? '正在保存并发布...' : '保存并发布新规则（第 ' + nextVersionNo + ' 版）'}}
+      </button>
+    </view>
+
+    <!-- 五、历史调整记录 -->
+    <view class="card" wx:if="{{historyRules.length > 0}}">
+      <view class="section-title">
+        <text>本院规则历史记录（共 {{historyRules.length}} 版）</text>
+        <text class="muted">历史订单按旧版追溯</text>
+      </view>
+
+      <view wx:for="{{historyRules}}" wx:key="rule_id" class="hist-item">
+        <view class="row-between">
+          <view class="row-center" style="gap: 10rpx;">
+            <text class="tag {{index === 0 ? 'tag-blue' : 'tag-gray'}}">第 {{item.version_no}} 版</text>
+            <text class="hist-badge-text">{{index === 0 ? '当前生效' : '历史归档'}}</text>
+          </view>
+          <text class="muted">{{item.effectiveText}}</text>
+        </view>
+        <view class="hist-summary">
+          提前 {{item.booking_days}} 天可约 · {{item.payment_timeout_minutes > 0 ? '线上预付（限时 ' + item.payment_timeout_minutes + ' 分钟）' : '到院缴费（免预付）'}} · {{item.cancel_rule_type === 'visit_day_start' ? '就诊当天零点前可退' : '开诊前 ' + item.cancel_lead_minutes + ' 分钟前可退'}} · {{item.refund_allowed ? '取消退还 ' + item.refundPct + '%' : '取消不退费'}} · 爽约超 {{item.no_show_limit}} 次（{{item.no_show_window_days ? '近' + item.no_show_window_days + '天' : '累计'}}）限制 {{item.blacklist_duration_days}} 天（{{item.no_show_scope === 'platform' ? '全平台' : '仅本院'}}）
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
+
+<view wx:else class="page-wrap">
+  <view class="card empty-box">
+    <view style="font-size: 32rpx; font-weight: 700; color: #1F2329;">无访问权限</view>
+    <view class="muted" style="margin-top: 12rpx;">仅系统管理员账号可进入医院业务规则管理。</view>
+  </view>
+</view>

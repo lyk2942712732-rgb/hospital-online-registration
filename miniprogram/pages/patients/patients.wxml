@@ -1,0 +1,127 @@
+<view class="page-wrap">
+  <view class="tip-banner" wx:if="{{selectMode}}">
+    请点击选择本次挂号的实名就诊人（仅已绑定且通过实名核验的就诊人可预约）
+  </view>
+
+  <view wx:if="{{loading}}" class="empty-box card">正在加载就诊人档案...</view>
+  <view wx:elif="{{patients.length === 0 && !showForm}}" class="empty-box card">
+    <view>暂无已绑定的就诊人</view>
+    <view class="muted" style="margin-top: 10rpx;">支持添加本人及授权亲友，支持内地/港澳台/外籍全部8种证件实名核验</view>
+  </view>
+
+  <!-- 就诊人卡片列表 -->
+  <view
+    wx:for="{{patients}}"
+    wx:key="patient_id"
+    class="card pat-card {{item.is_currently_blacklisted ? 'pat-card-blocked' : ''}}"
+    data-pat="{{item}}"
+    bindtap="onCardTap"
+  >
+    <view class="row-between">
+      <view class="row-center" style="flex-wrap: wrap; row-gap: 8rpx;">
+        <text class="pat-name">{{item.patient_name}}</text>
+        <text class="tag tag-blue" style="margin-left: 12rpx;">{{item.rel_label}}</text>
+        <text class="tag tag-green" wx:if="{{item.default_flag}}">默认</text>
+        <text class="tag {{item.real_name_status === 'verified' ? 'tag-green' : 'tag-orange'}}">{{item.real_name_status === 'verified' ? '已实名' : '未核验'}}</text>
+        <text class="tag tag-red" wx:if="{{item.is_currently_blacklisted}}">预约限制中</text>
+      </view>
+      <text class="select-arrow" wx:if="{{selectMode}}">选用 ›</text>
+    </view>
+
+    <view class="pat-detail">
+      <view>证件：{{item.doc_type_label}} · {{item.document_number_masked}}（{{item.nationality_code}}）</view>
+      <view>手机：{{item.contact_mobile_masked}} · 出生：{{item.birth_date}}</view>
+      <view wx:if="{{item.no_show_count > 0}}" class="warn-line">
+        有效爽约记录：{{item.no_show_count}} 次（超3次将触发预约限制）
+      </view>
+      <view wx:if="{{item.is_currently_blacklisted && item.blacklist_info}}" class="block-line">
+        黑名单限制至 {{item.blacklist_info.end_date}}：{{item.blacklist_info.blacklist_reason}}
+      </view>
+    </view>
+
+    <view class="divider"></view>
+    <view class="pat-actions" catchtap="noop">
+      <view class="act-btn" wx:if="{{!item.default_flag}}" data-id="{{item.patient_id}}" bindtap="onSetDefault">设为默认</view>
+      <view class="act-btn" data-id="{{item.patient_id}}" bindtap="onReverify">重新核验</view>
+      <view class="act-btn act-danger" data-id="{{item.patient_id}}" data-name="{{item.patient_name}}" bindtap="onUnbind">解除绑定</view>
+    </view>
+  </view>
+
+  <!-- 添加就诊人按钮 / 表单 -->
+  <view wx:if="{{!showForm}}" style="margin-top: 20rpx;">
+    <button class="btn-primary" bindtap="openForm">+ 添加就诊人（实名核验）</button>
+  </view>
+
+  <view wx:if="{{showForm}}" class="card form-card">
+    <view class="section-title">
+      <text>新增就诊人并实名核验</text>
+      <text class="muted" bindtap="closeForm">收起</text>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">真实姓名 *</view>
+      <input class="form-input" placeholder="请输入证件上的真实姓名" value="{{form.patient_name}}" data-field="patient_name" bindinput="onInput" />
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">与账户关系 *</view>
+      <picker mode="selector" range="{{relOptions}}" range-key="label" value="{{relIndex}}" bindchange="onRelChange">
+        <view class="form-picker">{{relOptions[relIndex].label}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">国籍/地区（ISO 3166-1）*</view>
+      <picker mode="selector" range="{{natOptions}}" range-key="label" value="{{natIndex}}" bindchange="onNatChange">
+        <view class="form-picker">{{natOptions[natIndex].label}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">性别 *</view>
+      <picker mode="selector" range="{{sexOptions}}" range-key="label" value="{{sexIndex}}" bindchange="onSexChange">
+        <view class="form-picker">{{sexOptions[sexIndex].label}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">出生日期 *</view>
+      <picker mode="date" value="{{form.birth_date}}" bindchange="onBirthChange">
+        <view class="form-picker">{{form.birth_date || '请选择出生日期'}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">证件类型（支持8种国际/港澳台证件）*</view>
+      <picker mode="selector" range="{{docOptions}}" range-key="label" value="{{docIndex}}" bindchange="onDocChange">
+        <view class="form-picker">{{docOptions[docIndex].label}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">证件号码（加密保护，脱敏展示）*</view>
+      <input class="form-input" placeholder="{{docHint}}" value="{{form.document_number}}" data-field="document_number" bindinput="onInput" />
+      <view class="doc-format-hint">格式说明：{{docHint}}</view>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">就诊联系电话 *</view>
+      <input class="form-input" placeholder="如 13800138000" value="{{form.contact_mobile}}" data-field="contact_mobile" bindinput="onInput" />
+    </view>
+
+    <view class="form-switch-row">
+      <text>设为默认就诊人</text>
+      <switch checked="{{form.default_flag}}" color="#1677FF" bindchange="onDefaultSwitch" />
+    </view>
+
+    <view class="form-switch-row" wx:if="{{relOptions[relIndex].value !== 'self'}}">
+      <text>已取得本人或合法监护人代预约授权</text>
+      <switch checked="{{form.guardian_authorized}}" color="#1677FF" bindchange="onAuthSwitch" />
+    </view>
+
+    <view class="form-btns">
+      <button class="btn-outline" style="flex: 1;" bindtap="closeForm">取消</button>
+      <button class="btn-primary" style="flex: 2;" bindtap="onSubmitForm">提交并实名核验</button>
+    </view>
+  </view>
+</view>

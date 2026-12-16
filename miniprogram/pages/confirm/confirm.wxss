@@ -1,0 +1,266 @@
+.confirm-wrap {
+  padding-bottom: 200rpx;
+}
+
+.pt-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.pt-strip {
+  display: inline-flex;
+  gap: 16rpx;
+  padding: 4rpx 2rpx 10rpx;
+}
+
+.pt-chip-card {
+  width: 280rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 16rpx;
+  background: #F7F9FC;
+  border: 2rpx solid #E5E9F0;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8rpx;
+  flex-shrink: 0;
+}
+
+.pt-chip-active {
+  background: #EDF4FF;
+  border-color: #1677FF;
+}
+
+.pt-chip-name {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #1F2329;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-chip-tags {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6rpx;
+}
+
+.pt-chip-meta {
+  font-size: 21rpx;
+  color: #646A73;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-chip-add {
+  width: 180rpx;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: #91CAFF;
+  background: #F8FBFF;
+  color: #1677FF;
+}
+
+.pt-add-plus {
+  font-size: 40rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pt-add-text {
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.ok-strip {
+  margin-top: 14rpx;
+  padding: 12rpx 16rpx;
+  border-radius: 10rpx;
+  background: #E8F8F2;
+  color: #008055;
+  font-size: 23rpx;
+}
+
+.warn-strip {
+  margin-top: 14rpx;
+  padding: 12rpx 16rpx;
+  border-radius: 10rpx;
+  background: #FFF0F1;
+  color: #D9303E;
+  font-size: 23rpx;
+}
+
+.kv-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid #F3F5F8;
+  gap: 20rpx;
+}
+
+.kv-row:last-child { border-bottom: none; }
+.kv-k { color: #646A73; font-size: 26rpx; white-space: nowrap; }
+.kv-v { color: #1F2329; font-size: 26rpx; text-align: right; font-weight: 500; }
+.kv-v.highlight { color: #1677FF; font-weight: 700; }
+.kv-v.price { color: #FA541C; font-size: 30rpx; font-weight: 700; }
+
+.switch-link {
+  color: #1677FF;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+.token-line {
+  background: #F7F8FA;
+  padding: 14rpx 18rpx;
+  border-radius: 10rpx;
+  margin-bottom: 18rpx;
+  word-break: break-all;
+}
+
+.token-code {
+  font-size: 22rpx;
+  color: #1677FF;
+  font-family: monospace;
+}
+
+.captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.captcha-input {
+  flex: 1;
+  min-width: 0;
+  height: 78rpx;
+  line-height: 78rpx;
+  background: #F7F8FA;
+  border-radius: 12rpx;
+  padding: 0 22rpx;
+  font-size: 28rpx;
+  color: #1F2329;
+}
+
+.captcha-box {
+  height: 78rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #EDF4FF;
+  color: #0958D9;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+  font-size: 32rpx;
+  padding: 0 28rpx;
+  border-radius: 12rpx;
+  border: 2rpx dashed #91CAFF;
+  flex-shrink: 0;
+}
+
+.rule-box {
+  background: #F8FBFF;
+  border-radius: 12rpx;
+  padding: 18rpx;
+  margin-bottom: 18rpx;
+}
+
+.rule-title {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #0958D9;
+  margin-bottom: 6rpx;
+}
+
+.rule-text {
+  font-size: 23rpx;
+  color: #4E5969;
+  line-height: 1.6;
+  margin-top: 4rpx;
+}
+
+.agree-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+}
+
+.checkbox {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #C9CDD4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  color: #FFFFFF;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.checkbox-checked {
+  background: #1677FF;
+  border-color: #1677FF;
+}
+
+.agree-text {
+  font-size: 24rpx;
+  color: #4E5969;
+  line-height: 1.5;
+}
+
+.bottom-bar-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #FFFFFF;
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.06);
+  z-index: 20;
+}
+
+.foot-hint-bar {
+  background: #FFF7E6;
+  color: #D46B08;
+  font-size: 23rpx;
+  padding: 10rpx 28rpx;
+  border-bottom: 1rpx solid #FFE7BA;
+}
+
+.bottom-bar {
+  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bottom-fee-label {
+  font-size: 22rpx;
+  color: #646A73;
+}
+
+.bottom-fee {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #FA541C;
+}
+
+.bottom-submit {
+  width: auto !important;
+  margin: 0 !important;
+  background: linear-gradient(135deg, #1677FF, #0958D9);
+  color: #FFFFFF;
+  border-radius: 44rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  padding: 0 46rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bottom-submit-disabled {
+  opacity: 0.45;
+}

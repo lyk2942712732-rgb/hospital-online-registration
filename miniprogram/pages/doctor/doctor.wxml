@@ -1,0 +1,77 @@
+<view class="page-wrap" wx:if="{{doctor}}">
+  <view class="card doc-hero">
+    <view class="row-center" style="gap: 24rpx;">
+      <view class="doc-avatar-lg">{{doctor.avatar_char}}</view>
+      <view style="flex: 1;">
+        <view class="doc-name-lg">{{doctor.doctor_name}}</view>
+        <view style="margin-top: 8rpx;">
+          <text class="tag tag-blue">{{doctor.professional_title}}</text>
+          <text class="tag tag-gray">医生ID: {{doctor.doctor_id}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="divider"></view>
+    <view class="info-label">擅长方向</view>
+    <view class="info-text">{{doctor.specialty}}</view>
+    <view class="info-label" style="margin-top: 16rpx;">个人简介</view>
+    <view class="info-text">{{doctor.introduction}}</view>
+  </view>
+
+  <!-- 跨医院执业切换（演示 doctor_hospital 表） -->
+  <view class="card" wx:if="{{practices.length > 0}}">
+    <view class="section-title">
+      <text>坐诊医院（{{practices.length}}）</text>
+      <text class="muted">跨医院统一医生身份</text>
+    </view>
+    <view class="practice-list">
+      <view
+        class="practice-chip {{selectedHospitalId === '' ? 'practice-active' : ''}}"
+        data-hid=""
+        bindtap="onSelectHospital"
+      >全部出诊医院</view>
+      <view
+        wx:for="{{practices}}"
+        wx:key="hospital_id"
+        class="practice-chip {{selectedHospitalId === item.hospital_id ? 'practice-active' : ''}}"
+        data-hid="{{item.hospital_id}}"
+        bindtap="onSelectHospital"
+      >{{item.hospital_name}}</view>
+    </view>
+  </view>
+
+  <!-- 未来两周排班列表 -->
+  <view class="card">
+    <view class="section-title">
+      <text>未来14天出诊号源</text>
+      <text class="muted">点击可预约时段进入确认</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="empty-box">正在同步最新排班...</view>
+    <view wx:elif="{{schedules.length === 0}}" class="empty-box">暂无近期出诊排班</view>
+
+    <view wx:for="{{schedules}}" wx:key="schedule_id" class="sch-item">
+      <view class="sch-left">
+        <view class="sch-date-row">
+          <text class="sch-date">{{item.visit_date}}</text>
+          <text class="tag tag-blue" style="margin-left: 10rpx;">{{item.period_label}} {{item.time_range}}</text>
+          <text class="tag {{item.need_prepay ? 'tag-orange' : 'tag-green'}}">{{item.need_prepay ? '需预付' : '免预付'}}</text>
+        </view>
+        <view class="sch-place">{{item.hospital_name}} · {{item.campus_name}} · {{item.department_name}}</view>
+        <view class="muted">诊室：{{item.room_name}} · 余号 {{item.remaining_count}} / {{item.total_count}}</view>
+      </view>
+      <view class="sch-right">
+        <view class="sch-fee">¥{{item.registration_fee}}</view>
+        <view wx:if="{{item.is_expired}}" class="book-btn-off">已停挂</view>
+        <view
+          wx:elif="{{item.source_status === 'available' && item.remaining_count > 0}}"
+          class="book-btn"
+          data-slot="{{item}}"
+          bindtap="onSelectSlot"
+        >预约</view>
+        <view wx:elif="{{item.source_status === 'stopped'}}" class="book-btn-off">停诊</view>
+        <view wx:else class="book-btn-off">约满</view>
+      </view>
+    </view>
+  </view>
+</view>
+<view wx:else class="empty-box">正在加载医生信息...</view>

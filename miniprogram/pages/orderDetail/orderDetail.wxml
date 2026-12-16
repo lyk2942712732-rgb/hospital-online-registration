@@ -1,0 +1,286 @@
+<view class="page-wrap" wx:if="{{order}}">
+  <!-- 1. 顶部预约进度步骤条 -->
+  <view class="card steps-card">
+    <view class="steps-row">
+      <view wx:for="{{flowSteps}}" wx:key="label" class="step-item {{item.state}}">
+        <view class="step-line-l" wx:if="{{index > 0}}"></view>
+        <view class="step-line-r" wx:if="{{index < flowSteps.length - 1}}"></view>
+        <view class="step-dot">{{item.state === 'done' ? '✓' : (item.state === 'err' ? '✕' : index + 1)}}</view>
+        <view class="step-label">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 状态总览 + 实时支付倒计时 -->
+  <view class="status-banner" style="background: {{statusInfo.bg}}; border-left: 10rpx solid {{statusInfo.color}};">
+    <view class="row-between">
+      <view class="sb-title" style="color: {{statusInfo.color}};">{{statusInfo.text}}</view>
+      <view class="cd-pill" wx:if="{{order.appointment_status === 'pending_payment' && countdownText}}">
+        剩余 {{countdownText}}
+      </view>
+    </view>
+    <view class="sb-sub" wx:if="{{order.cancel_reason}}">说明：{{order.cancel_reason}}</view>
+    <view class="sb-sub" wx:elif="{{order.appointment_status === 'pending_payment'}}">
+      号源已为您锁定（{{order.lock_status}}），请在 {{paymentDeadlineText}} 前完成支付。
+    </view>
+    <view class="sb-sub" wx:elif="{{order.appointment_status === 'booked'}}">
+      医院已确认挂号成功，请携带有效实名证件提前30分钟到院就诊。
+    </view>
+    <view class="sb-sub" wx:elif="{{order.appointment_status === 'payment_checking'}}">
+      支付已到期，正在核对最终资金结果，确认未付款后将关闭订单并释放号源。
+    </view>
+    <view class="sb-sub" wx:elif="{{order.appointment_status === 'cancel_pending'}}">
+      已向医院提交退号申请（单号 {{order.cancel_request_no}}），医院确认前保持处理中。
+    </view>
+  </view>
+
+  <!-- 3. 预约 / 资金 / 退款 三态并列看板 -->
+  <view class="state-trio">
+    <view class="trio-box">
+      <view class="trio-label">预约状态</view>
+      <view class="trio-val" style="color: {{statusInfo.color}};">{{statusInfo.text}}</view>
+    </view>
+    <view class="trio-box">
+      <view class="trio-label">资金状态</view>
+      <view class="trio-val" style="color: {{trioPayColor}};">{{trioPayText}}</view>
+    </view>
+    <view class="trio-box">
+      <view class="trio-label">退款状态</view>
+      <view class="trio-val" style="color: {{trioRefundColor}};">{{trioRefundText}}</view>
+    </view>
+  </view>
+
+  <!-- 4. 电子就诊凭证（21x21 标准定位角就诊码，退号后灰化斜盖红色「已撤销」印章） -->
+  <view class="card cred-card {{credentialValid ? '' : 'cred-card-void'}}" wx:if="{{credential}}">
+    <view class="section-title">
+      <text>电子就诊凭证</text>
+      <text class="tag {{credentialValid ? 'tag-green' : 'tag-gray'}}">{{credentialValid ? '有效' : '已撤销'}}</text>
+    </view>
+    <view class="cred-grid">
+      <view class="cred-box">
+        <view class="cred-label">就诊序号</view>
+        <view class="cred-big">{{credential.sequence_no}}</view>
+      </view>
+      <view class="cred-box">
+        <view class="cred-label">取号密码</view>
+        <view class="cred-big code-blue">{{credential.pickup_code}}</view>
+      </view>
+      <view class="cred-box">
+        <view class="cred-label">预计时间</view>
+        <view class="cred-big">{{expectedTimeShort}}</view>
+      </view>
+    </view>
+    <view class="cred-qr-strip">
+      <view class="qr-wrap">
+        <view class="qr-grid-21 {{credentialValid ? '' : 'qr-dim'}}">
+          <view wx:for="{{qrCells}}" wx:key="index" class="qr-px {{item ? 'qr-dark' : ''}}"></view>
+        </view>
+        <view class="void-stamp" wx:if="{{!credentialValid}}">已撤销</view>
+      </view>
+      <view class="cred-meta">
+        <view>医院挂号编码：{{order.his_registration_id}}</view>
+        <view>诊室位置：{{credential.room_name}}</view>
+        <view>有效期至：{{credentialValidUntilText}}</view>
+        <view class="muted" wx:if="{{!credentialValid}}">退号后电子凭证已作废，退款进度单独维护</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 5. 核心操作按钮区 -->
+  <view class="card action-card">
+    <view class="section-title"><text>订单操作</text></view>
+
+    <block wx:if="{{order.appointment_status === 'pending_payment'}}">
+      <button class="btn-primary" disabled="{{countdownExpired}}" bindtap="openPayModal">
+        {{countdownExpired ? '支付已到期，正在核对...' : '立即支付 ¥' + order.fee_at_booking}}
+      </button>
+      <view style="margin-top: 16rpx;">
+        <button class="btn-danger-outline" bindtap="openCancelSheet">取消订单（不支付，释放号源）</button>
+      </view>
+      <view style="margin-top: 16rpx;">
+        <button class="btn-outline" bindtap="onPollStatus">刷新支付结果</button>
+      </view>
+    </block>
+
+    <block wx:elif="{{order.appointment_status === 'locking' || order.appointment_status === 'confirming' || order.appointment_status === 'cancel_pending' || order.appointment_status === 'payment_checking'}}">
+      <button class="btn-primary" bindtap="onPollStatus">查询最新处理进度</button>
+      <view class="muted" style="margin-top: 12rpx; text-align: center;">
+        系统将沿用原业务单号核实最新处理结果
+      </view>
+    </block>
+
+    <block wx:elif="{{order.appointment_status === 'booked'}}">
+      <button wx:if="{{!isPastCancelDeadline}}" class="btn-danger-outline" bindtap="openCancelSheet">申请取消预约（退号）</button>
+      <button wx:else class="btn-outline" disabled="{{true}}">已过线上取消截止时间</button>
+      <view class="muted" style="margin-top: 12rpx;">
+        {{isPastCancelDeadline ? '已超过本院线上取消截止时间（' + cancelDeadlineText + '），如需退号请携带证件前往医院窗口办理。' : '取消截止时间：' + cancelDeadlineText + '（' + (meta.bookingRule.refund_conditions || '按医院规则核定退费') + '）'}}
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="muted">当前预约已进入终态（{{statusInfo.text}}），如需就诊可重新选择号源。</view>
+      <view style="margin-top: 18rpx;" wx:if="{{order.hospital_id}}">
+        <button class="btn-outline" bindtap="onRebookHospital">重新预约该医院</button>
+      </view>
+    </block>
+  </view>
+
+  <!-- 6. 预约订单详情 -->
+  <view class="card">
+    <view class="section-title"><text>预约订单信息</text></view>
+    <view class="kv-row"><text class="kv-k">预约订单号</text><text class="kv-v mono">{{order.order_no}}</text></view>
+    <view class="kv-row"><text class="kv-k">就诊人</text><text class="kv-v">{{meta.patientName}}</text></view>
+    <view class="kv-row"><text class="kv-k">医院院区</text><text class="kv-v">{{meta.hospitalName}} · {{meta.campusName}}</text></view>
+    <view class="kv-row"><text class="kv-k">医院地址</text><text class="kv-v">{{meta.campusAddress}}</text></view>
+    <view class="kv-row"><text class="kv-k">科室医生</text><text class="kv-v">{{meta.departmentName}} · {{meta.doctorName}} {{meta.doctorTitle}}</text></view>
+    <view class="kv-row"><text class="kv-k">就诊日期</text><text class="kv-v">{{order.appointment_date}} {{visitRangeText}}</text></view>
+    <view class="kv-row"><text class="kv-k">挂号费（历史值）</text><text class="kv-v">¥{{order.fee_at_booking}}（{{order.need_prepay ? '需预付' : '免预付'}}）</text></view>
+    <view class="kv-row" wx:if="{{order.lock_request_no}}"><text class="kv-k">锁号业务号</text><text class="kv-v mono">{{order.lock_request_no}}（{{order.lock_status}}）</text></view>
+    <view class="kv-row" wx:if="{{order.confirm_request_no}}"><text class="kv-k">确认业务号</text><text class="kv-v mono">{{order.confirm_request_no}}</text></view>
+    <view class="kv-row" wx:if="{{order.cancel_request_no}}"><text class="kv-k">退号业务号</text><text class="kv-v mono">{{order.cancel_request_no}}</text></view>
+    <view class="kv-row" wx:if="{{order.refundable_amount !== null && order.refundable_amount !== undefined}}">
+      <text class="kv-k">核定可退款金额</text>
+      <text class="kv-v">¥{{order.refundable_amount}}</text>
+    </view>
+    <view class="kv-row"><text class="kv-k">创建时间</text><text class="kv-v">{{createdAtText}}</text></view>
+  </view>
+
+  <!-- 7. 资金流水卡片 -->
+  <view class="card" wx:if="{{payments.length > 0 || refunds.length > 0}}">
+    <view class="section-title"><text>资金流水（与预约状态独立保存）</text></view>
+
+    <view wx:for="{{payments}}" wx:key="payment_request_no" class="txn-box">
+      <view class="row-between">
+        <text class="txn-title">支付单 · ¥{{item.amount}}</text>
+        <text style="color: {{item.statusColor}}; font-weight: 600; font-size: 24rpx;">{{item.statusText}}</text>
+      </view>
+      <view class="txn-meta">支付业务号：{{item.payment_request_no}}</view>
+      <view class="txn-meta" wx:if="{{item.provider_payment_no}}">三方交易号：{{item.provider_payment_no}}</view>
+      <view class="txn-meta" wx:if="{{item.paid_amount !== null && item.paid_amount !== undefined}}">核验实付：¥{{item.paid_amount}} · 时间：{{item.paidAtText}}</view>
+    </view>
+
+    <view wx:for="{{refunds}}" wx:key="refund_request_no" class="txn-box txn-refund">
+      <view class="row-between">
+        <text class="txn-title">退款单 · ¥{{item.amount}}</text>
+        <text style="color: {{item.statusColor}}; font-weight: 600; font-size: 24rpx;">{{item.statusText}}</text>
+      </view>
+      <view class="txn-meta">退款业务号：{{item.refund_request_no}}</view>
+      <view class="txn-meta">退款原因：{{item.reasonText}}</view>
+      <view class="txn-meta" wx:if="{{item.provider_refund_no}}">三方退款号：{{item.provider_refund_no}}</view>
+      <view class="txn-meta" wx:if="{{item.completedAtText}}">到账时间：{{item.completedAtText}}</view>
+      <view style="margin-top: 14rpx;" wx:if="{{item.refund_status === 'exception' || item.refund_status === 'failed' || item.refund_status === 'processing'}}">
+        <button class="btn-primary-sm" data-rno="{{item.refund_request_no}}" bindtap="onRetryRefund">
+          {{item.refund_status === 'processing' ? '查询最新退款进度' : '沿用原退款单重试'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 8. 订单处理时间线 -->
+  <view class="card" wx:if="{{timeline.length > 0}}">
+    <view class="section-title"><text>处理记录时间线</text></view>
+    <view class="tl-list">
+      <view wx:for="{{timeline}}" wx:key="index" class="tl-item">
+        <view class="tl-rail">
+          <view class="tl-dot tl-dot-{{item.kind}}"></view>
+          <view class="tl-line" wx:if="{{index < timeline.length - 1}}"></view>
+        </view>
+        <view class="tl-body">
+          <view class="tl-text">{{item.text}}</view>
+          <view class="tl-time">{{item.timeText}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 9. 关联通知记录 -->
+  <view class="card" wx:if="{{notifications.length > 0}}">
+    <view class="section-title"><text>本订单通知凭证（{{notifications.length}}）</text></view>
+    <view wx:for="{{notifications}}" wx:key="notification_id" class="notif-item">
+      <view class="row-between">
+        <text class="tag {{item.channel === 'sms' ? 'tag-orange' : 'tag-blue'}}">{{item.channel === 'sms' ? '短信通知' : '站内消息'}}</text>
+        <text class="muted">{{item.sentAtText}}</text>
+      </view>
+      <view class="notif-text">{{item.content}}</view>
+    </view>
+  </view>
+</view>
+<view wx:else class="empty-box">正在加载订单详情...</view>
+
+<!-- 在线支付收银台弹窗 -->
+<view class="modal-mask" wx:if="{{showPayModal}}" bindtap="closePayModal">
+  <view class="pay-sheet" catchtap="noop">
+    <view class="row-between">
+      <text class="pay-title">在线支付收银台</text>
+      <text class="muted" bindtap="closePayModal">关闭</text>
+    </view>
+    <view class="pay-amount">¥{{order.fee_at_booking}}</view>
+    <view class="muted" style="text-align: center; margin-bottom: 24rpx;">
+      请核对金额后确认支付，付款完成后将自动向医院确认挂号
+    </view>
+    <view class="pay-methods">
+      <view class="pm-item {{payMethod === 'balance' ? 'pm-active' : ''}}" data-m="balance" bindtap="onPickPayMethod">零钱余额支付</view>
+      <view class="pm-item {{payMethod === 'bank_card' ? 'pm-active' : ''}}" data-m="bank_card" bindtap="onPickPayMethod">储蓄卡快捷支付</view>
+    </view>
+    <button class="btn-primary" style="margin-top: 28rpx;" disabled="{{paying}}" bindtap="onConfirmMockPay">
+      {{paying ? '支付确认中...' : '确认支付 ¥' + order.fee_at_booking}}
+    </button>
+  </view>
+</view>
+
+<!-- 取消预约半屏确认面板（兼容付款前取消释放锁号 + 预约后退号退费） -->
+<view class="modal-mask" wx:if="{{showCancelSheet}}" bindtap="closeCancelSheet">
+  <view class="pay-sheet" catchtap="noop">
+    <view class="row-between" style="margin-bottom: 20rpx;">
+      <text class="pay-title">{{order.appointment_status === 'pending_payment' ? '取消待支付订单' : '申请取消预约'}}</text>
+      <text class="muted" bindtap="closeCancelSheet">关闭</text>
+    </view>
+
+    <view class="cancel-summary-box" wx:if="{{order.appointment_status === 'pending_payment'}}">
+      <view class="row-between" style="margin-bottom: 8rpx;">
+        <text class="muted">当前支付状态</text>
+        <text style="font-size: 24rpx; color: #1F2329;">尚未付款（无需退款）</text>
+      </view>
+      <view class="row-between">
+        <text class="muted">号源处理方式</text>
+        <text style="font-size: 26rpx; font-weight: 600; color: #1677FF;">立即释放锁定号源</text>
+      </view>
+      <view class="muted" style="margin-top: 8rpx; font-size: 22rpx;">
+        说明：系统将先向支付平台核实未付款后关闭订单并释放号源，不产生任何费用与违约记录。
+      </view>
+    </view>
+
+    <view class="cancel-summary-box" wx:else>
+      <view class="row-between" style="margin-bottom: 8rpx;">
+        <text class="muted">取消截止时间</text>
+        <text style="font-size: 24rpx; color: #1F2329;">{{cancelDeadlineText}}</text>
+      </view>
+      <view class="row-between">
+        <text class="muted">预计原路退款</text>
+        <text class="cancel-refund-amt">{{expectedRefundText}}</text>
+      </view>
+      <view class="muted" style="margin-top: 8rpx; font-size: 22rpx;" wx:if="{{meta.bookingRule && meta.bookingRule.refund_conditions}}">
+        规则说明：{{meta.bookingRule.refund_conditions}}
+      </view>
+    </view>
+
+    <view class="cancel-reason-title">请选择取消原因</view>
+    <view class="reason-list">
+      <view
+        wx:for="{{cancelReasons}}"
+        wx:key="*this"
+        class="reason-chip {{selectedCancelReason === item ? 'reason-chip-active' : ''}}"
+        data-reason="{{item}}"
+        bindtap="onPickCancelReason"
+      >{{item}}</view>
+    </view>
+
+    <view class="muted" style="margin: 18rpx 0; font-size: 22rpx;">
+      {{order.appointment_status === 'pending_payment' ? '提示：取消后该待支付订单将关闭，您可立即重新选择其他医生或时段预约。' : '提示：退号成功后原电子就诊凭证立即作废，已付款项按医院规则单独办理原路退款。'}}
+    </view>
+
+    <button class="btn-danger-outline" style="background: #E34D59; color: #FFFFFF;" disabled="{{cancelling}}" bindtap="onConfirmCancel">
+      {{cancelling ? '正在处理取消...' : (order.appointment_status === 'pending_payment' ? '确认取消并释放号源' : '确认提交取消申请')}}
+    </button>
+  </view>
+</view>

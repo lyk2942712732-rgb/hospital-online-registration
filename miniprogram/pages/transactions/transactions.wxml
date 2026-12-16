@@ -1,0 +1,48 @@
+<view class="sum-banner">
+  <view class="sum-col">
+    <view class="sum-label">累计实付挂号费</view>
+    <view class="sum-val">¥{{totalPaidText}}</view>
+  </view>
+  <view class="sum-col">
+    <view class="sum-label">累计已原路退款</view>
+    <view class="sum-val">¥{{totalRefundedText}}</view>
+  </view>
+</view>
+
+<view class="tab-header">
+  <view class="tab-item {{filterKind === 'all' ? 'tab-active' : ''}}" data-k="all" bindtap="onFilter">全部流水</view>
+  <view class="tab-item {{filterKind === 'payment' ? 'tab-active' : ''}}" data-k="payment" bindtap="onFilter">支付记录</view>
+  <view class="tab-item {{filterKind === 'refund' ? 'tab-active' : ''}}" data-k="refund" bindtap="onFilter">退款记录</view>
+</view>
+
+<view class="page-wrap">
+  <view wx:if="{{loading}}" class="empty-box card">正在加载资金流水...</view>
+  <view wx:elif="{{visibleList.length === 0}}" class="empty-box card">暂无相关支付或退款记录</view>
+
+  <view
+    wx:for="{{visibleList}}"
+    wx:key="biz_no"
+    class="card txn-card"
+    data-no="{{item.order_no}}"
+    bindtap="goOrderDetail"
+  >
+    <view class="row-between">
+      <view class="row-center">
+        <text class="tag {{item.txn_kind === 'refund' ? 'tag-green' : 'tag-blue'}}">{{item.txn_kind === 'refund' ? '退款' : '支付'}}</text>
+        <text class="txn-hosp">{{item.hospital_name || '医院挂号'}}</text>
+      </view>
+      <view class="txn-amt {{item.txn_kind === 'refund' ? 'amt-in' : 'amt-out'}}">
+        {{item.txn_kind === 'refund' ? '+' : '-'}}¥{{item.amountText}}
+      </view>
+    </view>
+    <view class="row-between" style="margin-top: 12rpx;">
+      <text class="muted">{{item.subtitle}}</text>
+      <text style="font-size: 24rpx; font-weight: 600; color: {{item.statusColor}};">{{item.statusText}}</text>
+    </view>
+    <view class="txn-sub">业务单号：{{item.biz_no}}</view>
+    <view class="row-between" style="margin-top: 8rpx;">
+      <text class="muted">{{item.timeText}}</text>
+      <text class="txn-link">查看关联订单 ›</text>
+    </view>
+  </view>
+</view>

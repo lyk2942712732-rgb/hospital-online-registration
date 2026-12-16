@@ -1,0 +1,82 @@
+.sum-banner {
+  background: linear-gradient(135deg, #1677FF, #0958D9);
+  color: #FFFFFF;
+  padding: 28rpx 28rpx 32rpx;
+  display: flex;
+}
+
+.sum-col {
+  flex: 1;
+}
+
+.sum-label {
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sum-val {
+  font-size: 40rpx;
+  font-weight: 700;
+  font-family: monospace;
+  margin-top: 8rpx;
+}
+
+.tab-header {
+  display: flex;
+  background: #FFFFFF;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.04);
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 27rpx;
+  color: #646A73;
+  position: relative;
+}
+
+.tab-active {
+  color: #1677FF;
+  font-weight: 700;
+}
+
+.tab-active::after {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 0;
+  height: 6rpx;
+  background: #1677FF;
+  border-radius: 6rpx;
+}
+
+.txn-hosp {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1F2329;
+}
+
+.txn-amt {
+  font-size: 32rpx;
+  font-weight: 700;
+  font-family: monospace;
+}
+
+.amt-in { color: #00A870; }
+.amt-out { color: #1F2329; }
+
+.txn-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #8F959E;
+  font-family: monospace;
+  word-break: break-all;
+}
+
+.txn-link {
+  color: #1677FF;
+  font-size: 23rpx;
+  font-weight: 500;
+}

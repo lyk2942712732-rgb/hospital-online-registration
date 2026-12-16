@@ -1,0 +1,70 @@
+.tab-header {
+  display: flex;
+  background: #FFFFFF;
+  padding: 0 12rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  font-size: 27rpx;
+  color: #646A73;
+  position: relative;
+}
+
+.tab-active {
+  color: #1677FF;
+  font-weight: 700;
+}
+
+.tab-active::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 0;
+  height: 6rpx;
+  background: #1677FF;
+  border-radius: 6rpx;
+}
+
+.ord-hosp {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1F2329;
+  flex: 1;
+  padding-right: 12rpx;
+}
+
+.status-pill {
+  padding: 6rpx 16rpx;
+  border-radius: 24rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ord-body {
+  margin-top: 14rpx;
+  font-size: 25rpx;
+  color: #4E5969;
+  line-height: 1.7;
+}
+
+.dual-status-bar {
+  margin-top: 12rpx;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8rpx;
+}
+
+.detail-link {
+  color: #1677FF;
+  font-size: 25rpx;
+  font-weight: 600;
+}

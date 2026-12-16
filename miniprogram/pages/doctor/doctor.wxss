@@ -1,0 +1,86 @@
+.doc-avatar-lg {
+  width: 110rpx;
+  height: 110rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4096FF, #1677FF);
+  color: #FFFFFF;
+  font-size: 46rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doc-name-lg {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1F2329;
+}
+
+.info-label {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #1F2329;
+  margin-bottom: 6rpx;
+}
+
+.info-text {
+  font-size: 25rpx;
+  color: #4E5969;
+  line-height: 1.6;
+}
+
+.practice-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.practice-chip {
+  padding: 12rpx 22rpx;
+  border-radius: 12rpx;
+  background: #F4F6F9;
+  color: #4E5969;
+  font-size: 24rpx;
+}
+
+.practice-active {
+  background: #E6F4FF;
+  color: #1677FF;
+  font-weight: 600;
+}
+
+.sch-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #EFF1F4;
+}
+
+.sch-item:last-child { border-bottom: none; }
+.sch-left { flex: 1; padding-right: 16rpx; }
+.sch-date-row { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6rpx; }
+.sch-date { font-size: 28rpx; font-weight: 700; color: #1F2329; }
+.sch-place { font-size: 24rpx; color: #3D4756; margin: 8rpx 0 4rpx; }
+.sch-right { text-align: right; flex-shrink: 0; }
+.sch-fee { font-size: 30rpx; font-weight: 700; color: #FA541C; margin-bottom: 10rpx; white-space: nowrap; }
+.book-btn {
+  background: #1677FF;
+  color: #FFFFFF;
+  padding: 10rpx 26rpx;
+  border-radius: 26rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-block;
+}
+.book-btn-off {
+  background: #E5E7EB;
+  color: #9CA3AF;
+  padding: 10rpx 22rpx;
+  border-radius: 26rpx;
+  font-size: 24rpx;
+  white-space: nowrap;
+  display: inline-block;
+}

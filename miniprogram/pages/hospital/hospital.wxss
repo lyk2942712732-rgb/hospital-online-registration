@@ -1,0 +1,91 @@
+.hosp-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1F2329;
+}
+
+.tag-row {
+  margin: 16rpx 0;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8rpx;
+}
+
+.hosp-intro {
+  font-size: 26rpx;
+  color: #4E5969;
+  line-height: 1.6;
+}
+
+.hosp-phone {
+  margin-top: 14rpx;
+  font-size: 25rpx;
+  color: #1677FF;
+  font-weight: 500;
+}
+
+.rule-card {
+  background: #F8FBFF;
+  border: 1rpx solid #D6E8FF;
+}
+
+.rule-line {
+  font-size: 24rpx;
+  color: #3D4756;
+  margin-bottom: 8rpx;
+  line-height: 1.5;
+}
+
+.campus-tabs {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.campus-tab {
+  flex: 1;
+  background: #F4F6F9;
+  border: 2rpx solid transparent;
+  border-radius: 14rpx;
+  padding: 16rpx 20rpx;
+}
+
+.campus-tab-active {
+  background: #EDF4FF;
+  border-color: #1677FF;
+}
+
+.campus-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1F2329;
+}
+
+.campus-city {
+  font-size: 22rpx;
+  color: #646A73;
+  margin-top: 4rpx;
+}
+
+.campus-addr {
+  font-size: 24rpx;
+  color: #646A73;
+  background: #F8F9FA;
+  padding: 14rpx 18rpx;
+  border-radius: 10rpx;
+  margin-bottom: 20rpx;
+}
+
+.dept-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #EFF1F4;
+}
+
+.dept-item:last-child { border-bottom: none; }
+.dept-main { flex: 1; padding-right: 20rpx; }
+.dept-name { font-size: 30rpx; font-weight: 600; color: #1F2329; }
+.dept-intro { font-size: 24rpx; color: #8F959E; margin-top: 6rpx; }
+.dept-action { color: #1677FF; font-size: 26rpx; font-weight: 600; white-space: nowrap; }

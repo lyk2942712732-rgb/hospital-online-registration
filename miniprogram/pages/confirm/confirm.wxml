@@ -1,0 +1,118 @@
+<view class="page-wrap confirm-wrap" wx:if="{{draft}}">
+  <!-- 横向滑动就诊人卡片条（无需跳页一键切换） -->
+  <view class="card">
+    <view class="section-title">
+      <text>选择就诊人</text>
+      <text class="switch-link" bindtap="goManagePatients">管理就诊人 ›</text>
+    </view>
+
+    <scroll-view scroll-x class="pt-scroll" enable-flex>
+      <view class="pt-strip">
+        <view
+          wx:for="{{patients}}"
+          wx:key="patient_id"
+          class="pt-chip-card {{selectedPatient && selectedPatient.patient_id === item.patient_id ? 'pt-chip-active' : ''}}"
+          data-pat="{{item}}"
+          bindtap="onPickPatientCard"
+        >
+          <view class="pt-chip-name">{{item.patient_name}}</view>
+          <view class="pt-chip-tags">
+            <text class="tag tag-blue">{{item.rel_label}}</text>
+            <text class="tag tag-green" wx:if="{{item.default_flag}}">默认</text>
+            <text class="tag tag-red" wx:if="{{item.is_currently_blacklisted}}">受限</text>
+          </view>
+          <view class="pt-chip-meta">{{item.doc_type_label}} · {{item.document_number_masked}}</view>
+        </view>
+
+        <view class="pt-chip-card pt-chip-add" bindtap="goManagePatients">
+          <view class="pt-add-plus">+</view>
+          <view class="pt-add-text">添加就诊人</view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{selectedPatient && selectedPatient.is_currently_blacklisted}}" class="warn-strip">
+      该就诊人当前处于线上预约限制期，暂无法提交普通门诊预约。
+    </view>
+    <view wx:elif="{{selectedPatient}}" class="ok-strip">
+      已选就诊人：{{selectedPatient.patient_name}}（已完成实名核验）
+    </view>
+  </view>
+
+  <!-- 四类核心信息集中复核 -->
+  <view class="card">
+    <view class="section-title">
+      <text>就诊信息复核</text>
+      <text class="tag {{draft.need_prepay ? 'tag-orange' : 'tag-green'}}">{{draft.need_prepay ? '需锁号预付' : '免预付直接确认'}}</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">就诊医院</text>
+      <text class="kv-v">{{draft.hospital_name}}</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">院区地点</text>
+      <text class="kv-v">{{draft.campus_name}}（{{draft.campus_address}}）</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">预约科室</text>
+      <text class="kv-v">{{draft.department_name}}</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">出诊医生</text>
+      <text class="kv-v">{{draft.doctor_name}} · {{draft.professional_title}}</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">就诊时间</text>
+      <text class="kv-v highlight">{{draft.visit_date}} {{draft.period_label}} {{draft.time_range}}</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">诊室位置</text>
+      <text class="kv-v">{{draft.room_name}}</text>
+    </view>
+    <view class="kv-row">
+      <text class="kv-k">挂号费用</text>
+      <text class="kv-v price">¥{{draft.registration_fee}} 元</text>
+    </view>
+  </view>
+
+  <!-- 安全防重与医院规则 -->
+  <view class="card">
+    <view class="section-title">
+      <text>安全核验与医院规则</text>
+    </view>
+    <view class="token-line">
+      <text class="muted">预约流水标识：</text>
+      <text class="token-code">{{requestToken}}</text>
+    </view>
+    <view class="captcha-row">
+      <text class="kv-k">提交验证码</text>
+      <input class="captcha-input" maxlength="4" placeholder="输入右侧4位码" value="{{captchaInput}}" bindinput="onCaptchaInput" />
+      <view class="captcha-box" bindtap="refreshCaptcha">{{captchaCode}}</view>
+    </view>
+
+    <view class="rule-box" wx:if="{{draft.booking_rule}}">
+      <view class="rule-title">本院业务规则（版本 v{{draft.booking_rule.version_no}}）</view>
+      <view class="rule-text">{{draft.booking_rule.booking_restrictions}}</view>
+      <view class="rule-text" wx:if="{{draft.booking_rule.refund_conditions}}">退费说明：{{draft.booking_rule.refund_conditions}}</view>
+    </view>
+
+    <view class="agree-row" bindtap="toggleAgree">
+      <view class="checkbox {{agreed ? 'checkbox-checked' : ''}}">{{agreed ? '✓' : ''}}</view>
+      <text class="agree-text">我已核对就诊人及号源信息，并阅读同意上述医院预约、取消与退费规则（支付成功后须经医院确认方生成有效就诊凭证）</text>
+    </view>
+  </view>
+</view>
+
+<!-- 底部固定提交栏（含内联前置提示条） -->
+<view class="bottom-bar-wrap" wx:if="{{draft}}">
+  <view class="foot-hint-bar" wx:if="{{submitHint}}">{{submitHint}}</view>
+  <view class="bottom-bar">
+    <view class="bottom-left">
+      <view class="bottom-fee-label">{{draft.need_prepay ? '预付挂号费' : '到院缴费'}}</view>
+      <view class="bottom-fee">¥{{draft.registration_fee}}</view>
+    </view>
+    <button class="bottom-submit {{submitHint ? 'bottom-submit-disabled' : ''}}" disabled="{{submitting || !!submitHint}}" bindtap="onSubmitBooking">
+      {{submitting ? '处理中...' : (draft.need_prepay ? '确认预约并去支付' : '确认预约挂号')}}
+    </button>
+  </view>
+</view>

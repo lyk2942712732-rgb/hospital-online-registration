@@ -1,0 +1,70 @@
+.tab-header {
+  display: flex;
+  background: #FFFFFF;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.04);
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  font-size: 28rpx;
+  color: #646A73;
+  position: relative;
+}
+
+.tab-active {
+  color: #1677FF;
+  font-weight: 700;
+}
+
+.tab-active::after {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 0;
+  height: 6rpx;
+  background: #1677FF;
+  border-radius: 6rpx;
+}
+
+.unread-dot {
+  background: #E34D59;
+  color: #FFFFFF;
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 20rpx;
+  margin-left: 8rpx;
+}
+
+.msg-unread {
+  border-left: 8rpx solid #1677FF;
+}
+
+.red-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #E34D59;
+  margin-right: 10rpx;
+}
+
+.msg-type {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #1F2329;
+}
+
+.msg-content {
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  color: #3D4756;
+  line-height: 1.65;
+}
+
+.msg-link {
+  color: #1677FF;
+  font-size: 24rpx;
+  font-weight: 600;
+}
